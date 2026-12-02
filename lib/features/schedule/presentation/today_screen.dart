@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/logging/app_logger.dart';
 import '../application/today_controller.dart';
 import '../domain/dose_item.dart';
 
@@ -119,9 +120,17 @@ class TodayScreen extends ConsumerWidget {
   ) async {
     try {
       await ref.read(scheduleRepositoryProvider).recordDose(dose, status);
+      AppLogger.debug('schedule', 'Dose event saved.');
       ref.invalidate(todayItemsProvider(profileId));
-    } catch (_) {
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'schedule',
+        'Saving dose event failed.',
+        error,
+        stackTrace,
+      );
       if (!context.mounted) return;
+      // Avoid exposing database details in the user-facing message.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not save this update. Try again.')),
       );

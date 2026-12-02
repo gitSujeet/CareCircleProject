@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/logging/app_logger.dart';
 import '../application/medicine_providers.dart';
 import '../domain/medicine.dart';
 
@@ -211,11 +212,19 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
               schedules: List.unmodifiable(_times),
             ),
           );
+      AppLogger.debug('medicines', 'Medicine saved.');
       if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'medicines',
+        'Saving medicine failed.',
+        error,
+        stackTrace,
+      );
       if (mounted) {
         setState(() {
           _saving = false;
+          // Detailed failure context stays in the debug log, not the UI.
           _error = 'Could not save. Please try again.';
         });
       }

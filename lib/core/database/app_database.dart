@@ -1,6 +1,8 @@
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
+import '../logging/app_logger.dart';
+
 class AppDatabase {
   AppDatabase._(this._database);
 
@@ -58,6 +60,7 @@ class AppDatabase {
         });
       },
     );
+    AppLogger.debug('database', 'Local database opened.');
     return AppDatabase._(database);
   }
 
@@ -101,6 +104,7 @@ class AppDatabase {
     required List<Object?> whereArgs,
   }) => _database.delete(table, where: where, whereArgs: whereArgs);
 
+  // Keep related table changes atomic so a partial save cannot corrupt a plan.
   Future<T> transaction<T>(Future<T> Function(AppDatabaseTransaction) action) =>
       _database.transaction((txn) => action(AppDatabaseTransaction._(txn)));
 

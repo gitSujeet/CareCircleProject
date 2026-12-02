@@ -184,33 +184,10 @@ class _CareCircleShellState extends ConsumerState<CareCircleShell> {
   );
 
   Future<void> _addProfile() async {
-    final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('Add a profile'),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Name'),
-              onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed:
-                    () => Navigator.of(context).pop(controller.text.trim()),
-                child: const Text('Add'),
-              ),
-            ],
-          ),
+      builder: (context) => const _AddProfileDialog(),
     );
-    controller.dispose();
     if (name == null || name.isEmpty || !mounted) return;
     try {
       final profile = await ref
@@ -219,11 +196,50 @@ class _CareCircleShellState extends ConsumerState<CareCircleShell> {
       if (mounted) setState(() => _selectedProfileId = profile.id);
     } catch (_) {
       if (!mounted) return;
+      // The controller logs the failure; keep the UI message non-sensitive.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not add the profile. Try again.')),
       );
     }
   }
+}
+
+class _AddProfileDialog extends StatefulWidget {
+  const _AddProfileDialog();
+
+  @override
+  State<_AddProfileDialog> createState() => _AddProfileDialogState();
+}
+
+class _AddProfileDialogState extends State<_AddProfileDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop(_controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Add a profile'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      textCapitalization: TextCapitalization.words,
+      decoration: const InputDecoration(labelText: 'Name'),
+      onSubmitted: (_) => _submit(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Add')),
+    ],
+  );
 }
 
 class _TabItem {

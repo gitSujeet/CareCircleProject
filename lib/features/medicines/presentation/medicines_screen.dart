@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../profiles/domain/care_profile.dart';
+import '../../schedule/application/today_controller.dart';
 import '../application/medicine_providers.dart';
 import '../domain/medicine.dart';
 import 'medicine_form_screen.dart';
@@ -82,7 +83,11 @@ class MedicinesScreen extends ConsumerWidget {
                 MedicineFormScreen(profileId: profile.id, medicine: medicine),
       ),
     );
-    if (saved == true) ref.invalidate(medicinesProvider(profile.id));
+    if (saved == true) {
+      ref.invalidate(medicinesProvider(profile.id));
+      // Today's schedule is cached separately from the medicine list.
+      ref.invalidate(todayItemsProvider(profile.id));
+    }
   }
 }
 
