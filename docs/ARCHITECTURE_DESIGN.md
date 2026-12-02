@@ -293,7 +293,7 @@ For each, define a visible recovery path; do not silently report a reminder as g
 | Decision | Current direction | Revisit when |
 | --- | --- | --- |
 | State management | `flutter_riverpod`; use providers for dependencies/read-only state and Notifiers for feature actions/state | Revisit only if team conventions or app complexity make another approach materially better |
-| Local database | Select a maintained Flutter-compatible database; hide behind repositories | Before persistent MVP implementation |
+| Local database | `sqflite` + `path` behind repositories for Android/iOS; database schema version 1 | If desktop or web support becomes a target, add a platform-specific database adapter |
 | Local notifications | Use a maintained plugin with Android/iOS support | Before implementing reminder scheduling |
 | Authentication | None in Phase 1 | Before family sharing |
 | Cloud backup | Not in Phase 1; later opt-in encrypted Drive backup is feasible | After local data model and restore flow stabilize |
@@ -302,7 +302,7 @@ For each, define a visible recovery path; do not silently report a reminder as g
 
 ## 14. Current codebase status
 
-The app now has an `app/` shell and theme, plus a layered `features/schedule/` implementation. The schedule currently uses a sample in-memory repository, a Riverpod controller, a small domain model, and a Today presentation screen. Medicines, profiles, history, persistent storage, real notification scheduling, and backend sync are not implemented yet. This document should be updated as those decisions are made.
+The app has an `app/` shell and theme, SQLite persistence, and layered `profiles`, `medicines`, and `schedule` features. Profiles, medicine details, daily schedule times, and taken/skipped dose events are stored locally. Today loads its schedule from SQLite. Sign-in, real notification scheduling, a dedicated History screen, encrypted local storage, cloud backup, and backend sync are not implemented yet. The current SQLite implementation targets Android/iOS; other platforms need a database adapter.
 
 ## Related document
 

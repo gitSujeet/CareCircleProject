@@ -9,15 +9,16 @@ The app is intended for reminders and record keeping. It does not diagnose condi
 The current app includes:
 
 - A CareCircle app shell with Today, Medicines, History, and Settings navigation.
-- A Today screen showing sample reminders and progress for the day.
-- Interactive sample actions to mark an item as Taken or Skipped.
-- A demo profile selector.
+- Local profiles, including adding and switching between profiles.
+- A Medicines screen to add and edit medicine names, optional notes, and daily reminder times.
+- A Today screen that reads schedules from local SQLite storage.
+- Taken and Skipped actions saved as local dose events.
 
-The current reminders and profiles are sample data held in memory. They reset when the app restarts. Local persistence, medicine management, real notifications, and cross-device family sharing have not been implemented yet. The Medicines, History, and Settings tabs are placeholders.
+Profiles, medicines, schedules, and dose events persist on the device. The History and Settings tabs are still placeholders. Local notifications, sign-in, cloud backup, and cross-device family sharing have not been implemented. SQLite is currently configured for Android and iOS; running the app on web or desktop needs a platform-specific database adapter.
 
 ## Run locally
 
-Requirements: Flutter SDK with Dart `3.7.2` or later compatible with the project constraint, and an Android or iOS development environment.
+Requirements: Flutter SDK compatible with the project’s Dart `3.7.2` constraint, and an Android or iOS development environment.
 
 ```bash
 flutter pub get
@@ -34,10 +35,9 @@ Riverpod is used for app state management. See `pubspec.yaml` for the current de
 
 ## Planned MVP direction
 
-1. Build medicine creation and editing flows.
-2. Add local persistence so schedules survive app restarts.
-3. Add local notifications and dose history.
-4. Support multiple profiles on one device.
-5. Explore optional encrypted cloud backup and secure caregiver sharing in later phases.
+1. Add real local notifications and notification permission handling.
+2. Build a dedicated dose history screen and schedule editing actions such as pause/archive.
+3. Improve profile and data management, including deletion and export.
+4. Explore optional encrypted cloud backup and secure caregiver sharing in later phases.
 
 The MVP does not require sign-up. Separate-device caregiver access will require a backend and account-based permissions.

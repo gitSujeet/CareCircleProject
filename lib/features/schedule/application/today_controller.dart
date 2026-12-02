@@ -1,28 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/sample_schedule_repository.dart';
+import '../../../core/database/database_provider.dart';
+import '../data/sqlite_schedule_repository.dart';
 import '../domain/dose_item.dart';
 import '../domain/schedule_repository.dart';
 
 final scheduleRepositoryProvider = Provider<ScheduleRepository>(
-  (ref) => SampleScheduleRepository(),
+  (ref) => SqliteScheduleRepository(ref.watch(appDatabaseProvider)),
 );
 
-final todayItemsProvider = NotifierProvider<TodayController, List<DoseItem>>(
-  TodayController.new,
+final todayItemsProvider = FutureProvider.family<List<DoseItem>, int>(
+  (ref, profileId) =>
+      ref.watch(scheduleRepositoryProvider).getToday(profileId, DateTime.now()),
 );
-
-class TodayController extends Notifier<List<DoseItem>> {
-  late ScheduleRepository _repository;
-
-  @override
-  List<DoseItem> build() {
-    _repository = ref.watch(scheduleRepositoryProvider);
-    return _repository.loadToday();
-  }
-
-  void record(String id, DoseStatus status) {
-    _repository.recordDose(id, status);
-    state = _repository.loadToday();
-  }
-}

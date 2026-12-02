@@ -1,7 +1,7 @@
 import 'dose_item.dart';
 
 abstract interface class ScheduleRepository {
-  List<DoseItem> loadToday();
+  Future<List<DoseItem>> getToday(int profileId, DateTime day);
 
-  void recordDose(String doseId, DoseStatus status);
+  Future<void> recordDose(DoseItem dose, DoseStatus status);
 }

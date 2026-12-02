@@ -5,13 +5,33 @@ import '../application/today_controller.dart';
 import '../domain/dose_item.dart';
 
 class TodayScreen extends ConsumerWidget {
-  const TodayScreen({required this.profileName, super.key});
+  const TodayScreen({
+    required this.profileId,
+    required this.profileName,
+    super.key,
+  });
 
+  final int profileId;
   final String profileName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = ref.watch(todayItemsProvider);
+    final items = ref.watch(todayItemsProvider(profileId));
+    return items.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error:
+          (error, stackTrace) => Center(
+            child: TextButton.icon(
+              onPressed: () => ref.invalidate(todayItemsProvider(profileId)),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Could not load today’s schedule. Try again.'),
+            ),
+          ),
+      data: (items) => _content(context, ref, items),
+    );
+  }
+
+  Widget _content(BuildContext context, WidgetRef ref, List<DoseItem> items) {
     final completed =
         items
             .where(
@@ -69,18 +89,18 @@ class TodayScreen extends ConsumerWidget {
         for (final item in items) ...[
           _DoseCard(
             item: item,
-            onTaken:
-                () => ref
-                    .read(todayItemsProvider.notifier)
-                    .record(item.id, DoseStatus.taken),
+            onTaken: () => _recordDose(context, ref, item, DoseStatus.taken),
             onSkipped:
-                () => ref
-                    .read(todayItemsProvider.notifier)
-                    .record(item.id, DoseStatus.skipped),
+                () => _recordDose(context, ref, item, DoseStatus.skipped),
           ),
           const SizedBox(height: 10),
         ],
-        if (completed == items.length)
+        if (items.isEmpty)
+          const _InfoNote(
+            icon: Icons.info_outline,
+            text: 'No reminders yet. Add a medicine to build today’s schedule.',
+          )
+        else if (completed == items.length)
           const _InfoNote(
             icon: Icons.check_circle_outline,
             text: 'You’re all caught up for now.',
@@ -89,6 +109,23 @@ class TodayScreen extends ConsumerWidget {
         const _PrivacyNote(),
       ],
     );
+  }
+
+  Future<void> _recordDose(
+    BuildContext context,
+    WidgetRef ref,
+    DoseItem dose,
+    DoseStatus status,
+  ) async {
+    try {
+      await ref.read(scheduleRepositoryProvider).recordDose(dose, status);
+      ref.invalidate(todayItemsProvider(profileId));
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save this update. Try again.')),
+      );
+    }
   }
 }
 
@@ -277,7 +314,7 @@ class _DoseCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    _formatTime(item.hour, item.minute),
+                    _formatTime(item.scheduledFor),
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
@@ -393,24 +430,14 @@ class _PrivacyNote extends StatelessWidget {
   );
 }
 
-IconData _doseIcon(DoseItem item) => switch (item.id) {
-  'vitamin-d' => Icons.wb_sunny_outlined,
-  'calcium' => Icons.spa_outlined,
-  'evening-tablet' => Icons.nightlight_outlined,
-  _ => Icons.medication_outlined,
-};
+IconData _doseIcon(DoseItem item) => Icons.medication_outlined;
 
-Color _doseColor(DoseItem item) => switch (item.id) {
-  'vitamin-d' => const Color(0xFFE4A644),
-  'morning-tablet' => const Color(0xFF5B8FC8),
-  'calcium' => const Color(0xFF8B78B8),
-  'evening-tablet' => const Color(0xFF6781A6),
-  _ => const Color(0xFF538C83),
-};
+Color _doseColor(DoseItem item) => const Color(0xFF538C83);
 
-String _formatTime(int hourOfDay, int minuteOfHour) {
+String _formatTime(DateTime scheduledFor) {
+  final hourOfDay = scheduledFor.hour;
   final hour = hourOfDay % 12 == 0 ? 12 : hourOfDay % 12;
-  final minute = minuteOfHour.toString().padLeft(2, '0');
+  final minute = scheduledFor.minute.toString().padLeft(2, '0');
   final period = hourOfDay < 12 ? 'AM' : 'PM';
   return '$hour:$minute $period';
 }

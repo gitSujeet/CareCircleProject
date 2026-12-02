@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'theme/app_theme.dart';
+import '../features/medicines/presentation/medicines_screen.dart';
+import '../features/profiles/application/profile_providers.dart';
+import '../features/profiles/domain/care_profile.dart';
 import '../features/schedule/presentation/today_screen.dart';
+import 'theme/app_theme.dart';
 
-class CareCircleShell extends StatefulWidget {
+class CareCircleShell extends ConsumerStatefulWidget {
   const CareCircleShell({super.key});
 
   @override
-  State<CareCircleShell> createState() => _CareCircleShellState();
+  ConsumerState<CareCircleShell> createState() => _CareCircleShellState();
 }
 
-class _CareCircleShellState extends State<CareCircleShell> {
+class _CareCircleShellState extends ConsumerState<CareCircleShell> {
   int _selectedIndex = 0;
-  String _selectedProfile = 'My reminders';
+  int? _selectedProfileId;
 
   static const _tabs = [
     _TabItem('Today', Icons.today_outlined, Icons.today),
@@ -22,7 +26,41 @@ class _CareCircleShellState extends State<CareCircleShell> {
   ];
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final profilesState = ref.watch(profilesProvider);
+    return profilesState.when(
+      loading:
+          () =>
+              const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error:
+          (error, stackTrace) => Scaffold(
+            body: Center(
+              child: TextButton.icon(
+                onPressed: () => ref.invalidate(profilesProvider),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Could not load profiles. Try again.'),
+              ),
+            ),
+          ),
+      data: (profiles) {
+        if (profiles.isEmpty) {
+          return const Scaffold(
+            body: Center(child: Text('Add a profile to get started.')),
+          );
+        }
+        final profile = profiles.firstWhere(
+          (item) => item.id == _selectedProfileId,
+          orElse: () => profiles.first,
+        );
+        return _buildShell(profile, profiles);
+      },
+    );
+  }
+
+  Widget _buildShell(
+    CareProfile profile,
+    List<CareProfile> profiles,
+  ) => Scaffold(
     appBar: AppBar(
       backgroundColor: AppTheme.canvas,
       surfaceTintColor: Colors.transparent,
@@ -50,41 +88,37 @@ class _CareCircleShellState extends State<CareCircleShell> {
         ],
       ),
       actions: [
-        PopupMenuButton<String>(
+        PopupMenuButton<int>(
           tooltip: 'Choose profile',
           onSelected: (value) {
-            if (value == 'add_profile') {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Profile setup is coming in the next step.'),
-                ),
-              );
+            if (value == -1) {
+              _addProfile();
             } else {
-              setState(() => _selectedProfile = value);
+              setState(() => _selectedProfileId = value);
             }
           },
           itemBuilder:
               (context) => [
-                for (final profile in ['My reminders', 'Mom'])
+                for (final item in profiles)
                   PopupMenuItem(
-                    value: profile,
+                    value: item.id,
                     child: Row(
                       children: [
                         Icon(
-                          profile == _selectedProfile
+                          item.id == profile.id
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked,
                           size: 18,
                           color: AppTheme.brand,
                         ),
                         const SizedBox(width: 10),
-                        Text(profile),
+                        Text(item.displayName),
                       ],
                     ),
                   ),
                 const PopupMenuDivider(),
-                const PopupMenuItem<String>(
-                  value: 'add_profile',
+                const PopupMenuItem<int>(
+                  value: -1,
                   child: Row(
                     children: [
                       Icon(Icons.add, size: 19),
@@ -108,7 +142,9 @@ class _CareCircleShellState extends State<CareCircleShell> {
                   radius: 12,
                   backgroundColor: const Color(0xFFE5F0ED),
                   child: Text(
-                    _selectedProfile == 'Mom' ? 'M' : 'A',
+                    profile.displayName.isEmpty
+                        ? '?'
+                        : profile.displayName[0].toUpperCase(),
                     style: const TextStyle(
                       color: Color(0xFF286E67),
                       fontSize: 11,
@@ -117,7 +153,7 @@ class _CareCircleShellState extends State<CareCircleShell> {
                   ),
                 ),
                 const SizedBox(width: 7),
-                Text(_selectedProfile, style: const TextStyle(fontSize: 12)),
+                Text(profile.displayName, style: const TextStyle(fontSize: 12)),
                 const SizedBox(width: 3),
                 const Icon(Icons.keyboard_arrow_down, size: 17),
               ],
@@ -126,10 +162,11 @@ class _CareCircleShellState extends State<CareCircleShell> {
         ),
       ],
     ),
-    body:
-        _selectedIndex == 0
-            ? TodayScreen(profileName: _selectedProfile)
-            : _PlaceholderTab(title: _tabs[_selectedIndex].label),
+    body: switch (_selectedIndex) {
+      0 => TodayScreen(profileId: profile.id, profileName: profile.displayName),
+      1 => MedicinesScreen(profile: profile),
+      _ => _PlaceholderTab(title: _tabs[_selectedIndex].label),
+    },
     bottomNavigationBar: NavigationBar(
       selectedIndex: _selectedIndex,
       onDestinationSelected: (index) => setState(() => _selectedIndex = index),
@@ -145,6 +182,48 @@ class _CareCircleShellState extends State<CareCircleShell> {
       ],
     ),
   );
+
+  Future<void> _addProfile() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Add a profile'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Name'),
+              onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed:
+                    () => Navigator.of(context).pop(controller.text.trim()),
+                child: const Text('Add'),
+              ),
+            ],
+          ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    try {
+      final profile = await ref
+          .read(profilesProvider.notifier)
+          .addProfile(name);
+      if (mounted) setState(() => _selectedProfileId = profile.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not add the profile. Try again.')),
+      );
+    }
+  }
 }
 
 class _TabItem {

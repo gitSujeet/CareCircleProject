@@ -2,27 +2,16 @@ enum DoseStatus { upcoming, due, taken, skipped }
 
 class DoseItem {
   const DoseItem({
-    required this.id,
+    required this.scheduleId,
     required this.name,
     required this.detail,
-    required this.hour,
-    required this.minute,
+    required this.scheduledFor,
     required this.status,
   });
 
-  final String id;
+  final int scheduleId;
   final String name;
   final String detail;
-  final int hour;
-  final int minute;
+  final DateTime scheduledFor;
   final DoseStatus status;
-
-  DoseItem withStatus(DoseStatus value) => DoseItem(
-    id: id,
-    name: name,
-    detail: detail,
-    hour: hour,
-    minute: minute,
-    status: value,
-  );
 }
