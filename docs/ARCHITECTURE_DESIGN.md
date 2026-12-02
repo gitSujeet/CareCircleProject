@@ -51,20 +51,21 @@ flowchart TB
 lib/
   main.dart
   app/
-    app.dart
-    router.dart
+    care_circle_app.dart
+    care_circle_shell.dart
     theme/
-  core/
-    date_time/
-    errors/
-    notifications/
-    storage/
+      app_theme.dart
   features/
     schedule/
-      presentation/
       application/
-      domain/
+        today_controller.dart
       data/
+        sample_schedule_repository.dart
+      domain/
+        dose_item.dart
+        schedule_repository.dart
+      presentation/
+        today_screen.dart
     medicines/
       presentation/
       application/
@@ -83,7 +84,7 @@ lib/
     sharing/              # later phase
 ```
 
-Keep features cohesive. A feature can omit a layer when it adds no value; the structure is a guide, not a requirement to create empty folders. Choose actual packages for routing, state, persistence, and notifications when implementation begins, then record them in the project dependencies and update this document.
+Keep features cohesive. A feature can omit a layer when it adds no value; the structure is a guide, not a requirement to create empty folders. Create `core/` only when a service or utility is genuinely shared by multiple features. The `application/` layer contains use-case coordination and Riverpod controllers; add separate use-case classes only when the logic grows or is reused.
 
 ## 5. Core data model
 
@@ -301,7 +302,7 @@ For each, define a visible recovery path; do not silently report a reminder as g
 
 ## 14. Current codebase status
 
-The inspected project is still the default Flutter counter starter in `lib/main.dart`. It currently has no app architecture, medicine data model, persistence, notification setup, routing, or state-management package. This document is a proposed target design and should be updated as concrete implementation decisions are made.
+The app now has an `app/` shell and theme, plus a layered `features/schedule/` implementation. The schedule currently uses a sample in-memory repository, a Riverpod controller, a small domain model, and a Today presentation screen. Medicines, profiles, history, persistent storage, real notification scheduling, and backend sync are not implemented yet. This document should be updated as those decisions are made.
 
 ## Related document
 

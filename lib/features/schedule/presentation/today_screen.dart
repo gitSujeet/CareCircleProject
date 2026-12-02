@@ -1,91 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum DoseStatus { upcoming, due, taken, skipped }
-
-class DoseItem {
-  const DoseItem({
-    required this.id,
-    required this.name,
-    required this.detail,
-    required this.time,
-    required this.status,
-    this.icon = Icons.medication_outlined,
-    this.color = const Color(0xFF538C83),
-  });
-
-  final String id;
-  final String name;
-  final String detail;
-  final TimeOfDay time;
-  final DoseStatus status;
-  final IconData icon;
-  final Color color;
-
-  DoseItem withStatus(DoseStatus value) => DoseItem(
-    id: id,
-    name: name,
-    detail: detail,
-    time: time,
-    status: value,
-    icon: icon,
-    color: color,
-  );
-}
-
-final todayItemsProvider =
-    NotifierProvider<TodayItemsController, List<DoseItem>>(
-      TodayItemsController.new,
-    );
-
-class TodayItemsController extends Notifier<List<DoseItem>> {
-  @override
-  List<DoseItem> build() => [
-    const DoseItem(
-      id: 'vitamin-d',
-      name: 'Vitamin D3',
-      detail: '1 softgel · After breakfast',
-      time: TimeOfDay(hour: 8, minute: 0),
-      status: DoseStatus.taken,
-      icon: Icons.wb_sunny_outlined,
-      color: Color(0xFFE4A644),
-    ),
-    const DoseItem(
-      id: 'morning-tablet',
-      name: 'Morning tablet',
-      detail: '1 tablet · With food',
-      time: TimeOfDay(hour: 9, minute: 30),
-      status: DoseStatus.due,
-      icon: Icons.medication_outlined,
-      color: Color(0xFF5B8FC8),
-    ),
-    const DoseItem(
-      id: 'calcium',
-      name: 'Calcium',
-      detail: '1 tablet · After lunch',
-      time: TimeOfDay(hour: 13, minute: 0),
-      status: DoseStatus.upcoming,
-      icon: Icons.spa_outlined,
-      color: Color(0xFF8B78B8),
-    ),
-    const DoseItem(
-      id: 'evening-tablet',
-      name: 'Evening tablet',
-      detail: '1 tablet · After dinner',
-      time: TimeOfDay(hour: 20, minute: 0),
-      status: DoseStatus.upcoming,
-      icon: Icons.nightlight_outlined,
-      color: Color(0xFF6781A6),
-    ),
-  ];
-
-  void record(String id, DoseStatus status) {
-    state = [
-      for (final item in state)
-        if (item.id == id) item.withStatus(status) else item,
-    ];
-  }
-}
+import '../application/today_controller.dart';
+import '../domain/dose_item.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({required this.profileName, super.key});
@@ -328,10 +245,10 @@ class _DoseCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: item.color.withValues(alpha: 0.13),
+                  color: _doseColor(item).withValues(alpha: 0.13),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(item.icon, color: item.color, size: 23),
+                child: Icon(_doseIcon(item), color: _doseColor(item), size: 23),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -360,7 +277,7 @@ class _DoseCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    _formatTime(item.time),
+                    _formatTime(item.hour, item.minute),
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
@@ -476,10 +393,25 @@ class _PrivacyNote extends StatelessWidget {
   );
 }
 
-String _formatTime(TimeOfDay time) {
-  final hour = time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod;
-  final minute = time.minute.toString().padLeft(2, '0');
-  final period = time.period == DayPeriod.am ? 'AM' : 'PM';
+IconData _doseIcon(DoseItem item) => switch (item.id) {
+  'vitamin-d' => Icons.wb_sunny_outlined,
+  'calcium' => Icons.spa_outlined,
+  'evening-tablet' => Icons.nightlight_outlined,
+  _ => Icons.medication_outlined,
+};
+
+Color _doseColor(DoseItem item) => switch (item.id) {
+  'vitamin-d' => const Color(0xFFE4A644),
+  'morning-tablet' => const Color(0xFF5B8FC8),
+  'calcium' => const Color(0xFF8B78B8),
+  'evening-tablet' => const Color(0xFF6781A6),
+  _ => const Color(0xFF538C83),
+};
+
+String _formatTime(int hourOfDay, int minuteOfHour) {
+  final hour = hourOfDay % 12 == 0 ? 12 : hourOfDay % 12;
+  final minute = minuteOfHour.toString().padLeft(2, '0');
+  final period = hourOfDay < 12 ? 'AM' : 'PM';
   return '$hour:$minute $period';
 }
 
